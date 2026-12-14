@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "png-scatter"
-version = "1.0.0"
-description = "Encrypt a file and scatter it across the RGB bits of one or more PNGs"
+version = "1.1.0"
+description = "Hide encrypted files in PNGs and verify image signatures"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

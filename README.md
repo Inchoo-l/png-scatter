@@ -1,6 +1,6 @@
 # PNG Scatter
 
-A command-line tool that encrypts a file and stores it in the least-significant RGB bits of one or more PNG images. Requires Python 3.10 or later.
+A command-line tool that hides encrypted files in PNG images and signs images for public verification. Requires Python 3.10 or later.
 
 ## Install
 
@@ -45,6 +45,18 @@ png-scatter restore recovered.txt examples/encoded.png
 ```
 
 Enter the public demo password `png-scatter-demo`. The recovered file contains `Hello from PNG Scatter!`
+
+## Sign an image
+
+```sh
+png-scatter keygen artist
+png-scatter sign photo.png --key artist.private.pem --author "Artist Name"
+png-scatter verify photo.png --key artist.public.pem
+```
+
+`keygen` creates a password-encrypted Ed25519 private key and a public key. `sign` creates `photo.png.sig.json` without changing the image. Share the image and signature file. Keep the private key secret, and publish the public key or its SHA-256 fingerprint through a channel that people already trust belongs to you.
+
+Anyone with the trusted public key can check that the key holder signed the exact image bytes and the stated author label. The label is a signed claim; the signature alone does not establish who created the image, who holds the copyright, or when it was made. Resizing, conversion, or metadata edits can change the file bytes and invalidate the signature. If you also hide data in the image, sign the final PNG you plan to distribute.
 
 ## How it works
 

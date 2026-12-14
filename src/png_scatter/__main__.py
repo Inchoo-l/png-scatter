@@ -1,4 +1,4 @@
-"""Encrypt a file and scatter it across the RGB bits of one or more PNGs."""
+"""Hide encrypted files in PNGs or sign images for public verification."""
 
 import argparse
 import getpass
@@ -16,6 +16,8 @@ from pathlib import Path
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from PIL import Image
+
+from .provenance import add_signature_commands
 
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -327,9 +329,13 @@ def main():
     restore_parser = subparsers.add_parser("restore", help="Restore a file from PNGs")
     restore_parser.add_argument("output", type=Path, help="New path for the restored file")
     restore_parser.add_argument("input", type=Path, nargs="+", help="PNGs from the same run")
+    add_signature_commands(subparsers)
     args = parser.parse_args()
     encoding = args.command in ("encode", "hide")
     try:
+        if hasattr(args, "signature_command"):
+            args.signature_command(args, read_password)
+            return
         if encoding:
             downloads = Path.home() / "Downloads"
             source = find_input(args.file, downloads)
