@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "png-scatter"
+version = "1.0.0"
+description = "Encrypt a file and scatter it across the RGB bits of one or more PNGs"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "cryptography>=44",
+    "Pillow>=11",
+]
+
+[project.urls]
+Repository = "https://github.com/Inchoo-l/png-scatter"
+
+[project.scripts]
+png-scatter = "png_scatter.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
