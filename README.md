@@ -46,6 +46,28 @@ png-scatter restore recovered.txt examples/encoded.png
 
 Enter the public demo password `png-scatter-demo`. The recovered file contains `Hello from PNG Scatter!`
 
+### Verify the signed sample
+
+From the repository root, run this command without a password or Open-IRIS:
+
+```sh
+png-scatter verify examples/encoded.png --key examples/demo.public.pem
+```
+
+It checks [the signature](examples/encoded.png.sig.json) against the exact bytes of [the final PNG](examples/encoded.png). Expect `Valid signature` and the label `PNG Scatter demo`. The [demo public key](examples/demo.public.pem) has this SHA-256 fingerprint:
+
+```text
+5e5c5e72d2e75439810bb2487a9204e65b721ef3fe6ca87069c02cad85bfde1f
+```
+
+To see a failure, try the same signature on the original, visually similar PNG:
+
+```sh
+png-scatter verify examples/original.png --key examples/demo.public.pem -s examples/encoded.png.sig.json
+```
+
+The demo key and image come from the same repository. This tests the workflow, not the author's identity.
+
 ## Sign an image
 
 ```sh
@@ -58,7 +80,25 @@ png-scatter verify photo.png --key artist.public.pem
 
 Anyone with the trusted public key can check that the key holder signed the exact image bytes and the stated author label. The label is a signed claim; the signature alone does not establish who created the image, who holds the copyright, or when it was made. Resizing, conversion, or metadata edits can change the file bytes and invalidate the signature. If you also hide data in the image, sign the final PNG you plan to distribute.
 
-## How it works
+### Optional local iris check (experimental)
+
+Only the signer needs [Open-IRIS](https://github.com/worldcoin/open-iris). Use a separate Python 3.11 environment because Open-IRIS pins older dependencies, including a deprecated OpenCV build. The first run downloads a segmentation model (~56 MB) from Hugging Face. On Windows use a short environment path to avoid model-cache path length errors.
+
+From a local clone on Windows (PowerShell):
+
+```powershell
+py -3.11 -m venv "$HOME\.ps-iris"
+& "$HOME\.ps-iris\Scripts\python.exe" -m pip install ".[iris]"
+& "$HOME\.ps-iris\Scripts\png-scatter.exe" keygen artist-ir --iris enrollment.png --eye left
+& "$HOME\.ps-iris\Scripts\png-scatter.exe" sign photo.png --key artist-ir.private.iris --author "Artist Name" --iris probe.png
+& "$HOME\.ps-iris\Scripts\png-scatter.exe" verify photo.png --key artist-ir.public.pem
+```
+
+Use infrared images of the same eye (`left` or `right`) for enrollment and signing. The CLI generates a random Ed25519 key and encrypts it and the reference template together with a password using scrypt and AES-GCM. Keep the `.private.iris` file and both eye images private. Neither the signed image, signature nor public key contains the template. The CLI checks the password and compares the probe locally before signing; standard PEM keys have no iris check.
+
+This is a **software check**, not a cryptographic second factor. Someone with the private bundle and password can extract the signing key outside the CLI. A replay of the enrollment image can pass. The experimental Hamming distance cutoff of 0.32 has not been calibrated for your sensor. There is no liveness check, and the signature does not attest that iris matching took place.
+
+## How file hiding works
 
 1. Compresses the input file and encrypts it with AES-256-GCM using a key derived from the password with scrypt.
 2. Embeds the salt, encrypted header, and ciphertext at positions that can be reproduced using the password.

@@ -269,8 +269,28 @@ def recover(paths, password, format_id):
         with open_png(path) as image:
             offsets = image_offsets(image, position_key, index, bits, format_id)
             ciphertext.extend(read_bytes(image.tobytes(), offsets, sizes[index]))
-    compressed = cipher.decrypt(PAYLOAD_NONCE, bytes(ciphertext), format_id + header)
-    return zlib.decompress(compressed)
+    return cipher.decrypt(PAYLOAD_NONCE, bytes(ciphertext), format_id + header)
+
+
+def write_restored(compressed, output):
+    """Only publish a complete, authenticated, single zlib stream."""
+    block_size = 1024 * 1024
+    stream = zlib.decompressobj()
+    with tempfile.TemporaryDirectory(dir=output.parent, prefix=".png-scatter-") as staging:
+        staged_file = Path(staging) / "decoded"
+        with staged_file.open("wb") as target:
+            for start in range(0, len(compressed), block_size):
+                if stream.eof:
+                    raise ValueError("Unexpected data after compressed file")
+                chunk = compressed[start:start + block_size]
+                while chunk:
+                    target.write(stream.decompress(chunk, block_size))
+                    if stream.unused_data:
+                        raise ValueError("Unexpected data after compressed file")
+                    chunk = stream.unconsumed_tail
+            if not stream.eof:
+                raise ValueError("Incomplete compressed file")
+        output.hardlink_to(staged_file)
 
 
 def decode(inputs, output, password):
@@ -286,16 +306,12 @@ def decode(inputs, output, password):
         path.name == f"part-{index:010d}.png" for index, path in enumerate(sorted_paths, start=1)
     ):
         try:
-            data = recover(sorted_paths, password, LEGACY_FORMAT)
+            compressed = recover(sorted_paths, password, LEGACY_FORMAT)
         except (ValueError, InvalidTag):
-            data = recover(paths, password, FORMAT)
+            compressed = recover(paths, password, FORMAT)
     else:
-        data = recover(paths, password, FORMAT)
-    with tempfile.TemporaryDirectory(dir=output.parent, prefix=".png-scatter-") as staging:
-        staged_file = Path(staging) / "decoded"
-        staged_file.write_bytes(data)
-        # A hard link publishes the complete file without overwriting an existing path.
-        output.hardlink_to(staged_file)
+        compressed = recover(paths, password, FORMAT)
+    write_restored(compressed, output)
 
 
 def find_input(path, fallback):

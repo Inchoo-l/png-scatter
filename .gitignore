@@ -16,3 +16,4 @@ encoded-*/
 *.zip
 *.bin
 *.private.pem
+*.private.iris

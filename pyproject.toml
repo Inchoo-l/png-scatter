@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "png-scatter"
-version = "1.1.0"
+version = "1.2.0"
 description = "Hide encrypted files in PNGs and verify image signatures"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -12,6 +12,9 @@ dependencies = [
     "cryptography>=44",
     "Pillow>=11",
 ]
+
+[project.optional-dependencies]
+iris = ["open-iris==1.11.2"]
 
 [project.urls]
 Repository = "https://github.com/Inchoo-l/png-scatter"
