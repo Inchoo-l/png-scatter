@@ -44,7 +44,7 @@ function unseal(key, purpose, aad, data) {
   try {
     return Buffer.concat([plaintext, cipher.final()]);
   } catch {
-    throw new AuthenticationError('パスワードが違うか、PNGが変更されています');
+    throw new AuthenticationError('Wrong password or modified PNG');
   }
 }
 
@@ -60,12 +60,12 @@ function pngHeader(path) {
   if (count !== header.length || !header.subarray(0, 8).equals(SIGNATURE)
       || header.toString('ascii', 12, 16) !== 'IHDR'
       || header[24] !== 8 || ![2, 6].includes(header[25])) {
-    throw new Error(`8-bit RGB/RGBA PNG が必要です: ${path}`);
+    throw new Error(`An 8-bit RGB or RGBA PNG is required: ${path}`);
   }
   const width = header.readUInt32BE(16);
   const height = header.readUInt32BE(20);
   if (!width || !height || width * height > 100_000_000) {
-    throw new Error(`PNGの寸法が対応範囲外です: ${path}`);
+    throw new Error(`PNG dimensions are outside the supported range: ${path}`);
   }
   return { width, height, colorType: header[25] };
 }
@@ -76,7 +76,7 @@ function readImage(path, expected) {
     const length = raw.readUInt32BE(offset);
     const type = raw.toString('ascii', offset + 4, offset + 8);
     if (type === 'acTL' || type === 'tRNS') {
-      throw new Error(`APNGや透過色指定付きPNGには対応していません: ${path}`);
+      throw new Error(`Animated PNGs and PNGs with a transparency color are unsupported: ${path}`);
     }
     offset += length + 12;
     if (type === 'IEND') break;
@@ -84,7 +84,7 @@ function readImage(path, expected) {
   const image = PNG.sync.read(raw);
   if (image.width !== expected.width || image.height !== expected.height
       || image.colorType !== expected.colorType || image.depth !== 8) {
-    throw new Error(`処理中にPNGの形式が変わりました: ${path}`);
+    throw new Error(`PNG format changed during processing: ${path}`);
   }
   return image;
 }
@@ -94,7 +94,7 @@ function compareNames(a, b) {
 }
 
 function carrierLayout(carriers, format) {
-  if (!carriers.length) throw new Error('対象のPNGがありません');
+  if (!carriers.length) throw new Error('No PNG images supplied');
   const layout = carriers.map(({ path, name }) => {
     const header = pngHeader(path);
     return { path, name, header, bits: header.width * header.height * 3 };
@@ -104,7 +104,7 @@ function carrierLayout(carriers, format) {
       || compareNames(caseFold(a.name), caseFold(b.name)) || compareNames(a.name, b.name));
   }
   if (layout[0].bits < OVERHEAD_BITS) {
-    throw new Error('先頭のPNGがヘッダーを収納できません');
+    throw new Error('The first PNG is too small to hold the header');
   }
   layout[0].bits -= OVERHEAD_BITS;
   return layout;
@@ -198,7 +198,7 @@ function chunkSizes(layout, length) {
   const capacities = layout.map(({ bits }) => Math.floor(bits / 8));
   const total = capacities.reduce((sum, capacity) => sum + capacity, 0);
   if (length > total) {
-    throw new Error(`PNGの容量不足: 必要 ${length} / 最大 ${total} バイト`);
+    throw new Error(`Insufficient PNG capacity: need ${length} bytes but only ${total} are available`);
   }
   let assigned = 0;
   let capacitySoFar = 0n;
@@ -303,7 +303,7 @@ function recover(paths, password, format) {
   const header = unseal(key, 0, domain, extract(first.data, offsets, HEADER_BYTES));
   const length = Number(header.readBigUInt64BE());
   if (!Number.isSafeInteger(length) || length <= TAG_BYTES || header.readUInt32BE(8) !== layout.length) {
-    throw new Error('PNGの枚数または暗号文の長さが一致しません。同じ回に保存したPNGだけを指定してください');
+    throw new Error('PNG count or ciphertext length does not match. Supply only the PNGs saved during the same run');
   }
   const sizes = chunkSizes(layout, length);
   const chunks = [extract(first.data, offsets, sizes[0])];
@@ -316,14 +316,14 @@ function recover(paths, password, format) {
 }
 
 export function decode(inputs, output, password) {
-  if (existsSync(output)) throw new Error(`出力ファイルがすでに存在します: ${output}`);
+  if (existsSync(output)) throw new Error(`Output file already exists: ${output}`);
   let paths = inputs;
   if (paths.length === 1 && lstatSync(paths[0]).isDirectory()) {
     paths = readdirSync(paths[0], { withFileTypes: true })
       .filter((entry) => entry.isFile() && extname(entry.name).toLowerCase() === '.png')
       .map((entry) => join(paths[0], entry.name));
   }
-  if (!paths.length) throw new Error('復元対象のPNGがありません');
+  if (!paths.length) throw new Error('No PNGs found to restore from');
   const ordered = [...paths].sort((a, b) => compareNames(basename(a), basename(b)));
   let data;
   if (ordered.every((path, index) => basename(path) === `part-${String(index + 1).padStart(10, '0')}.png`)) {

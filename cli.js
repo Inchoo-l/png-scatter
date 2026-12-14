@@ -9,12 +9,12 @@ import { parseArgs } from 'node:util';
 import { decode, encode } from './scatter.js';
 
 const defaultOutput = join(dirname(fileURLToPath(import.meta.url)), 'encoded');
-const usage = `使い方:
-  node cli.js hide <元ファイル> <PNG...> [-o 出力フォルダ]
-  node cli.js restore <復元ファイル名> <PNG...>
-  node cli.js decode <PNGフォルダまたはPNG...> -o <復元ファイル名>
+const usage = `Usage:
+  node cli.js hide <input-file> <PNG...> [-o output-folder]
+  node cli.js restore <output-file> <PNG...>
+  node cli.js decode <PNG-folder-or-files...> -o <output-file>
 
-hide の出力先は既定で encoded です。既存のファイルは上書きしません。`;
+By default, hide saves images in encoded/ without overwriting existing files.`;
 
 function findInput(path, fallback) {
   if (!isAbsolute(path) && !/[\\/]/.test(path) && !existsSync(path)) {
@@ -25,7 +25,7 @@ function findInput(path, fallback) {
 
 function requireFile(path, label) {
   if (!statSync(path, { throwIfNoEntry: false })?.isFile()) {
-    throw new Error(`${label}が見つかりません: ${path}`);
+    throw new Error(`${label} not found: ${path}`);
   }
   return path;
 }
@@ -33,8 +33,8 @@ function requireFile(path, label) {
 async function readPassword(confirm) {
   if (!process.stdin.isTTY) {
     const [password, confirmation] = readFileSync(0, 'utf8').split(/\r?\n/);
-    if (!password) throw new Error('パスワードを入力してください');
-    if (confirm && password !== confirmation) throw new Error('パスワードが一致しません');
+    if (!password) throw new Error('Enter a password');
+    if (confirm && password !== confirmation) throw new Error('Passwords do not match');
     return password;
   }
   const mutedOutput = new Writable({
@@ -56,10 +56,10 @@ async function readPassword(confirm) {
     }
   }
   try {
-    const password = await ask('パスワード: ');
-    if (!password) throw new Error('パスワードを入力してください');
-    if (confirm && password !== await ask('パスワード（確認）: ')) {
-      throw new Error('パスワードが一致しません');
+    const password = await ask('Password: ');
+    if (!password) throw new Error('Enter a password');
+    if (confirm && password !== await ask('Confirm password: ')) {
+      throw new Error('Passwords do not match');
     }
     return password;
   } finally {
@@ -83,10 +83,10 @@ async function main() {
   if (command === 'hide' || command === 'encode') {
     if (args.length < 2) throw new Error(usage);
     const downloads = join(homedir(), 'Downloads');
-    const source = requireFile(findInput(args[0], downloads), '暗号化するファイル');
-    const carriers = args.slice(1).map((path) => requireFile(findInput(path, downloads), '埋め込み先のPNG'));
+    const source = requireFile(findInput(args[0], downloads), 'Input file');
+    const carriers = args.slice(1).map((path) => requireFile(findInput(path, downloads), 'Carrier PNG'));
     const saved = encode(source, carriers, values.output ?? defaultOutput, await readPassword(true));
-    for (const path of saved) console.log(`保存先: ${path}`);
+    for (const path of saved) console.log(`Saved: ${path}`);
     return;
   }
   let inputs;
@@ -101,12 +101,12 @@ async function main() {
     throw new Error(usage);
   }
   decode(inputs, output, await readPassword(false));
-  console.log(`保存先: ${output}`);
+  console.log(`Saved: ${output}`);
 }
 
 try {
   await main();
 } catch (error) {
-  if (process.exitCode !== 130) console.error(`エラー: ${error.message}`);
+  if (process.exitCode !== 130) console.error(`Error: ${error.message}`);
   process.exitCode ||= 1;
 }
