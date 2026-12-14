@@ -1,0 +1,14 @@
+{
+  "name": "png-scatter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Password-encrypted file storage across PNG RGB least-significant bits",
+  "type": "module",
+  "bin": { "png-scatter": "./cli.js" },
+  "scripts": { "start": "node cli.js" },
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "pngjs": "7.0.0",
+    "unicode-case-folding": "2.1.0"
+  }
+}

@@ -1,0 +1,11 @@
+node_modules/
+encoded/
+encoded-*/
+.png-scatter-*/
+*.png
+*.jpg
+*.jpeg
+*.zip
+*.bin
+*.py
+.venv/
