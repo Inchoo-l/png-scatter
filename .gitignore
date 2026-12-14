@@ -9,6 +9,8 @@ encoded/
 encoded-*/
 .png-scatter-*/
 *.png
+!/examples/original.png
+!/examples/encoded.png
 *.jpg
 *.jpeg
 *.zip

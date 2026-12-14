@@ -32,6 +32,20 @@ png-scatter restore restored.zip output/photo1.png output/photo2.png
 
 If the folder contains only PNGs from that run, you can also use `png-scatter decode output -o restored.zip`.
 
+## Try the sample
+
+| Original image | Image containing the sample message |
+| --- | --- |
+| ![Original sunset illustration](examples/original.png) | ![The same sunset with an embedded message](examples/encoded.png) |
+
+From the repository root, run:
+
+```sh
+png-scatter restore recovered.txt examples/encoded.png
+```
+
+Enter the public demo password `png-scatter-demo`. The recovered file contains `Hello from PNG Scatter!`
+
 ## How it works
 
 1. Compresses the input file and encrypts it with AES-256-GCM using a key derived from the password with scrypt.
