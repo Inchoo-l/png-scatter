@@ -2,6 +2,14 @@
 
 A command-line tool that hides encrypted files in PNG images and signs images for public verification. Requires Python 3.10 or later.
 
+## Web app
+
+[Open PNG Scatter in your browser](https://png-scatter.vercel.app/)
+
+The Japanese browser UI runs verification, encrypted PEM key generation, signing, and single-PNG v2 hiding and restoration locally. It uses Web Crypto and requires a modern browser with Ed25519 support over HTTPS or localhost. Use the CLI for Open-IRIS, multi-image operations, and legacy files.
+
+Run `npm ci` and `npm run dev` with Node.js 22.12+ to develop locally. `npm run build` produces the static site in `dist/`.
+
 ## Install
 
 ```sh

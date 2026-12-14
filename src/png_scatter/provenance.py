@@ -5,6 +5,7 @@ import hmac
 import json
 import os
 import re
+import sys
 import tempfile
 from pathlib import Path
 
@@ -184,7 +185,9 @@ def verify_command(args, _read_password):
         args.image, args.key, args.signature or signature_path(args.image),
     )
     print("Valid signature: the image matches the signed file.")
-    print(f"Signed author label: {json.dumps(author, ensure_ascii=False)}")
+    label = json.dumps(author, ensure_ascii=False)
+    encoding = sys.stdout.encoding or "utf-8"
+    print("Signed author label:", label.encode(encoding, "backslashreplace").decode(encoding))
     print(f"Public key fingerprint (SHA-256): {public_fingerprint}")
 
 

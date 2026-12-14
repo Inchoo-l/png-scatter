@@ -1,0 +1,13 @@
+.env*
+*.private.*
+*.py
+*.pyc
+src/
+tests/
+node_modules/
+dist/
+build/
+.venv/
+encoded/
+encoded-*/
+.png-scatter-*/
